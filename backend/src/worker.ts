@@ -1,10 +1,12 @@
 import { NestFactory } from '@nestjs/core';
 import { WorkerModule } from './worker/worker.module';
 
-async function bootstrap() {
+export async function bootstrap() {
   await NestFactory.createApplicationContext(WorkerModule);
 
   console.log('Worker started');
 }
 
-bootstrap();
+if (require.main === module) {
+  void bootstrap();
+}

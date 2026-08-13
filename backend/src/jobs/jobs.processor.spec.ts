@@ -1,0 +1,125 @@
+import { UnrecoverableError } from 'bullmq';
+import { JobStatus } from '../../generated/prisma/enums';
+import { JobsProcessor } from './jobs.processor';
+
+describe('JobsProcessor', () => {
+  const prisma = {
+    job: {
+      findFirstOrThrow: jest.fn(),
+      update: jest.fn(),
+    },
+    jobUrl: {
+      update: jest.fn(),
+    },
+  };
+  const redis = {
+    get: jest.fn(),
+  };
+  const jobsQueue = {
+    getBackend: () => ({ client: Promise.resolve(redis) }),
+    toKey: jest.fn((key: string) => `bull:jobs:${key}`),
+  };
+  let processor: JobsProcessor;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    redis.get.mockResolvedValue(null);
+    prisma.job.update.mockResolvedValue({});
+    processor = new JobsProcessor(prisma as any, jobsQueue as any);
+  });
+
+  it('stops before accessing the database when the task is cancelled', async () => {
+    redis.get.mockResolvedValue('1');
+    const task = {
+      id: 'task-42',
+      data: { jobId: 42 },
+    };
+
+    await expect(processor.handleJobUrls(task as any)).rejects.toBeInstanceOf(
+      UnrecoverableError,
+    );
+    expect(redis.get).toHaveBeenCalledWith('bull:jobs:cancelled:task-42');
+    expect(prisma.job.findFirstOrThrow).not.toHaveBeenCalled();
+  });
+
+  it('processes the supported task type', async () => {
+    const task = { id: 'task-42', name: 'handle-url' };
+    jest.spyOn(processor, 'handleJobUrls').mockResolvedValueOnce(undefined);
+
+    await expect(processor.process(task as any)).resolves.toEqual({
+      success: true,
+    });
+    expect(processor.handleJobUrls).toHaveBeenCalledWith(task);
+  });
+
+  it('ignores an unsupported task type', async () => {
+    const task = { id: 'task-42', name: 'unknown' };
+    const handleJobUrls = jest
+      .spyOn(processor, 'handleJobUrls')
+      .mockResolvedValueOnce(undefined);
+
+    await expect(processor.process(task as any)).resolves.toEqual({
+      success: true,
+    });
+    expect(handleJobUrls).not.toHaveBeenCalled();
+  });
+
+  it('marks a job completed when all urls complete', async () => {
+    prisma.job.findFirstOrThrow.mockResolvedValue({
+      id: 42,
+      urls: [{ id: 1 }, { id: 2 }],
+    });
+    prisma.jobUrl.update.mockResolvedValue({ status: JobStatus.completed });
+
+    await processor.handleJobUrls({
+      id: 'task-42',
+      data: { jobId: 42 },
+    } as any);
+
+    expect(prisma.job.update).toHaveBeenNthCalledWith(1, {
+      where: { id: 42 },
+      data: { status: JobStatus.in_progress },
+    });
+    expect(prisma.jobUrl.update).toHaveBeenCalledTimes(2);
+    expect(prisma.job.update).toHaveBeenNthCalledWith(2, {
+      where: { id: 42 },
+      data: { status: JobStatus.completed },
+    });
+  });
+
+  it('marks a job failed when a url fails', async () => {
+    prisma.job.findFirstOrThrow.mockResolvedValue({
+      id: 42,
+      urls: [{ id: 1 }],
+    });
+    prisma.jobUrl.update.mockResolvedValue({ status: JobStatus.failed });
+
+    await processor.handleJobUrls({
+      id: 'task-42',
+      data: { jobId: 42 },
+    } as any);
+
+    expect(prisma.job.update).toHaveBeenLastCalledWith({
+      where: { id: 42 },
+      data: { status: JobStatus.failed },
+    });
+  });
+
+  it('marks a job failed when updating a url rejects', async () => {
+    prisma.job.findFirstOrThrow.mockResolvedValue({
+      id: 42,
+      urls: [{ id: 1 }],
+    });
+    prisma.jobUrl.update.mockRejectedValue(new Error('database error'));
+
+    await processor.handleJobUrls({
+      id: 'task-42',
+      data: { jobId: 42 },
+    } as any);
+
+    expect(prisma.job.update).toHaveBeenLastCalledWith({
+      where: { id: 42 },
+      data: { status: JobStatus.failed },
+    });
+  });
+});
