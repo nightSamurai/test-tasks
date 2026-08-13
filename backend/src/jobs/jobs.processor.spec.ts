@@ -23,9 +23,14 @@ describe('JobsProcessor', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(global, 'fetch').mockResolvedValue({ status: 200 } as Response);
     redis.get.mockResolvedValue(null);
     prisma.job.update.mockResolvedValue({});
     processor = new JobsProcessor(prisma as any, jobsQueue as any);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('stops before accessing the database when the task is cancelled', async () => {
@@ -87,6 +92,61 @@ describe('JobsProcessor', () => {
     });
   });
 
+  it('processes urls in batches with at most five concurrent requests', async () => {
+    const urls = Array.from({ length: 12 }, (_, index) => ({
+      id: index + 1,
+      url: `https://example.com/${index + 1}`,
+    }));
+    const pendingRequests: Array<() => void> = [];
+    let activeRequests = 0;
+    let maxActiveRequests = 0;
+
+    prisma.job.findFirstOrThrow.mockResolvedValue({ id: 42, urls });
+    prisma.jobUrl.update.mockImplementation(({ where, data }) =>
+      Promise.resolve({
+        ...urls.find((url) => url.id === where.id),
+        status: data.status,
+      }),
+    );
+    jest.mocked(fetch).mockImplementation(() => {
+      activeRequests += 1;
+      maxActiveRequests = Math.max(maxActiveRequests, activeRequests);
+
+      return new Promise<Response>((resolve) => {
+        pendingRequests.push(() => {
+          activeRequests -= 1;
+          resolve({ status: 200 } as Response);
+        });
+      });
+    });
+
+    const processing = processor.handleJobUrls({
+      id: 'task-42',
+      data: { jobId: 42 },
+    } as any);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(5));
+    expect(activeRequests).toBe(5);
+
+    pendingRequests.splice(0, 5).forEach((resolve) => resolve());
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(10));
+    expect(activeRequests).toBe(5);
+
+    pendingRequests.splice(0, 5).forEach((resolve) => resolve());
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(12));
+    expect(activeRequests).toBe(2);
+
+    pendingRequests.splice(0).forEach((resolve) => resolve());
+    await processing;
+
+    expect(maxActiveRequests).toBe(5);
+    expect(prisma.jobUrl.update).toHaveBeenCalledTimes(12);
+    expect(prisma.job.update).toHaveBeenLastCalledWith({
+      where: { id: 42 },
+      data: { status: JobStatus.completed },
+    });
+  });
+
   it('marks a job failed when a url fails', async () => {
     prisma.job.findFirstOrThrow.mockResolvedValue({
       id: 42,
@@ -123,3 +183,16 @@ describe('JobsProcessor', () => {
     });
   });
 });
+
+async function waitFor(assertion: () => void): Promise<void> {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      assertion();
+      return;
+    } catch {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+  }
+
+  assertion();
+}
