@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JobStatus } from '../../generated/prisma/enums';
 import { Prisma } from '../../generated/prisma/client';
@@ -74,7 +74,7 @@ export class JobsService {
         jobId: job.id,
       }, {
         // random delay 1 to 10 sec
-        delay: Math.floor(Math.random() * 10 + 1) * 1000,
+        delay: Math.floor(Math.random() * 10 + 10) * 1000,
       });
 
       // линкуем job и task
@@ -152,11 +152,40 @@ export class JobsService {
   }
 
   async getJob(id: number) {
-    return this.prisma.job.findFirstOrThrow({
+    const job = await this.prisma.job.findUnique({
       where: { id },
       include: {
         urls: true,
       },
+    });
+
+    if (!job) {
+      throw new NotFoundException(`Job #${id} not found`);
+    }
+
+    return job;
+  }
+
+  async deleteJob(id: number) {
+    const job = await this.prisma.job.findUnique({
+      where: { id },
+      select: { taskId: true },
+    });
+
+    if (!job) {
+      throw new NotFoundException(`Job #${id} not found`);
+    }
+
+    if (job.taskId) {
+      const redis = await this.jobsQueue.getBackend().client;
+      const cancellationKey = this.jobsQueue.toKey(`cancelled:${job.taskId}`);
+
+      await redis.set(cancellationKey, '1', { EX: 60 * 60 });
+      await this.jobsQueue.remove(job.taskId);
+    }
+
+    await this.prisma.job.delete({
+      where: { id },
     });
   }
 }

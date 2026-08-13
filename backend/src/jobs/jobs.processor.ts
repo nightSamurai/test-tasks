@@ -1,5 +1,5 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Job as Task } from 'bullmq';
+import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
+import { Job as Task, Queue, UnrecoverableError } from 'bullmq';
 import { HANDLE_URL_TASK_NAME, JOBS_QUEUE_NAME } from '../queue/queue.enum';
 import { JobStatus, JobUrl } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -9,6 +9,8 @@ import { PrismaService } from '../prisma/prisma.service';
 export class JobsProcessor extends WorkerHost {
   constructor(
     private readonly prisma: PrismaService,
+    @InjectQueue(JOBS_QUEUE_NAME)
+    private readonly jobsQueue: Queue,
   ) {
     super();
   }
@@ -28,7 +30,19 @@ export class JobsProcessor extends WorkerHost {
   }
 
   // Транзации тут не применяются тк это может залочить базу
-  async handleJobUrls({ data }: Task<{ jobId: number }>) {
+  async handleJobUrls(task: Task<{ jobId: number }>) {
+    const { data } = task;
+    const redis = await this.jobsQueue.getBackend().client;
+    const cancellationKey = this.jobsQueue.toKey(`cancelled:${task.id}`);
+    const assertNotCancelled = async () => {
+      if (await redis.get(cancellationKey)) {
+        console.log('Job was cancelled');
+        throw new UnrecoverableError('Job was cancelled');
+      }
+    };
+
+    await assertNotCancelled();
+
     // получаем данные задачи из БД
     const job = await this.prisma.job.findFirstOrThrow({
       where: {
@@ -49,11 +63,13 @@ export class JobsProcessor extends WorkerHost {
       },
     });
 
-    const promises = job.urls.map((url: JobUrl) => {
+    const promises = job.urls.map(async (url: JobUrl) => {
+      await assertNotCancelled();
+
       // @TODO Запуск какой-то логики с УРЛ должен быть тут
       console.log(`try to update jobUrl#${url.id}`);
 
-      return this.prisma.jobUrl.update({
+      return await this.prisma.jobUrl.update({
         where: {
           id: url.id,
         },
@@ -91,6 +107,8 @@ export class JobsProcessor extends WorkerHost {
     }
 
     // обновляем статус задачи
+    await assertNotCancelled();
+
     await this.prisma.job.update({
       where: {
         id: job.id,

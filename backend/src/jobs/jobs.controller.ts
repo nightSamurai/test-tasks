@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { JobsService } from './jobs.service';
 import { CreateJobDto } from './dto/create-job.dto';
 import { PaginationDto } from '../abstract/dto/pagination.dto';
@@ -32,5 +32,11 @@ export class JobsController {
   @Get(':id')
   async getJob(@Param('id', ParseIntPipe) id: number) {
     return await this.jobsService.getJob(id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteJob(@Param('id', ParseIntPipe) id: number) {
+    await this.jobsService.deleteJob(id);
   }
 }
