@@ -1,0 +1,162 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { JobStatus } from '../../generated/prisma/enums';
+import { Prisma } from '../../generated/prisma/client';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { HANDLE_URL_TASK_NAME, JOBS_QUEUE_NAME } from '../queue/queue.enum';
+import { SortOrder } from '../../generated/prisma/internal/prismaNamespace';
+
+const jobsQuery = {
+  select: {
+    id: true,
+    status: true,
+    createdAt: true,
+
+    urls: true,
+
+    _count: {
+      select: {
+        urls: true,
+      },
+    },
+  },
+} satisfies Prisma.JobDefaultArgs;
+
+type GetJobsResult = Prisma.JobGetPayload<typeof jobsQuery>;
+
+type HandleUrlsJobData = {
+  jobId: number;
+};
+
+type HandleUrlsJobResult = void;
+
+type HandleUrlsJobName =
+  typeof HANDLE_URL_TASK_NAME;
+
+@Injectable()
+export class JobsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    @InjectQueue(JOBS_QUEUE_NAME)
+    private jobsQueue: Queue<
+      HandleUrlsJobData,
+      HandleUrlsJobResult,
+      HandleUrlsJobName
+    >,
+  ) {
+  }
+
+  createJob(urls: string[]) {
+    return this.prisma.$transaction(async () => {
+      const nestedUrlsData = urls.map((url) => ({
+        url,
+      }));
+
+      const job = await this.prisma.job.create({
+        data: {
+          status: JobStatus.pending,
+
+          urls: {
+            createMany: {
+              data: nestedUrlsData,
+            },
+          },
+        },
+
+        include: {
+          urls: true,
+        },
+      });
+
+      // создаем асинхронную джобу
+      const task = await this.jobsQueue.add(HANDLE_URL_TASK_NAME, {
+        jobId: job.id,
+      }, {
+        // random delay 1 to 10 sec
+        delay: Math.floor(Math.random() * 10 + 1) * 1000,
+      });
+
+      // линкуем job и task
+      await this.prisma.job.update({
+        where: {
+          id: job.id,
+        },
+        data: {
+          taskId: task.id,
+        },
+      });
+
+      return job;
+    });
+  }
+
+  async getJobs(page = 1, limit = 20) {
+    page = Math.max(page, 1);
+    limit = Math.min(Math.max(limit, 1), 100);
+
+    const skip = (page - 1) * limit;
+
+    const [jobs, total] = await Promise.all([
+      this.prisma.job.findMany({
+        skip,
+        take: limit,
+
+        orderBy: {
+          createdAt: SortOrder.desc,
+        },
+
+        ...jobsQuery,
+      }),
+
+      this.prisma.job.count(),
+    ]);
+
+    return {
+      data: this.convertRawList(jobs),
+
+      meta: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  // делаем более удобный формат для отображения
+  private convertRawList(jobs: GetJobsResult[]) {
+    return jobs.map((job) => ({
+      id: job.id,
+      status: job.status,
+      createdAt: job.createdAt,
+
+      urlsTotal: job._count.urls,
+
+      urlsCompleted: job.urls.reduce(
+        (count, url) =>
+          url.status === JobStatus.completed
+            ? count + 1
+            : count,
+        0,
+      ),
+
+      urlsFailed: job.urls.reduce(
+        (count, url) =>
+          url.status === JobStatus.failed
+            ? count + 1
+            : count,
+        0,
+      ),
+    }));
+  }
+
+  async getJob(id: number) {
+    return this.prisma.job.findFirstOrThrow({
+      where: { id },
+      include: {
+        urls: true,
+      },
+    });
+  }
+}

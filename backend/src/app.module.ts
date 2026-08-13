@@ -1,10 +1,20 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { JobsController } from './jobs/jobs.controller';
+import { ConfigModule } from '@nestjs/config';
+import { QueueModule } from './config/queue.module';
+import { JobsService } from './jobs/jobs.service';
+import { PrismaService } from './prisma/prisma.service';
 
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
+
+    QueueModule,
+  ],
+  controllers: [JobsController],
+  providers: [PrismaService, JobsService],
 })
-export class AppModule {}
+export class AppModule {
+}
