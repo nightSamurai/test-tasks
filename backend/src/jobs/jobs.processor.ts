@@ -87,15 +87,19 @@ export class JobsProcessor extends WorkerHost {
         break;
       }
 
-      const batch = Array.from(job.urls)
-        .slice(start, Math.min(MAX_CONCURRENT_REQUESTS + start, job.urls.length));
+      const batch = Array.from(job.urls).slice(
+        start,
+        Math.min(MAX_CONCURRENT_REQUESTS + start, job.urls.length),
+      );
 
       start += batch.length;
 
-      const promises = batch.map((item) => this.handleUrl(item, cancellationKey));
+      const promises = batch.map((item) =>
+        this.handleUrl(item, cancellationKey),
+      );
 
       // проверяем что все ОК
-      results.push(...await Promise.allSettled(promises));
+      results.push(...(await Promise.allSettled(promises)));
     }
 
     const hasError = results.some((result) => {
@@ -106,9 +110,7 @@ export class JobsProcessor extends WorkerHost {
       return result.value.status === JobStatus.failed;
     });
 
-    const status: JobStatus = hasError
-      ? JobStatus.failed
-      : JobStatus.completed;
+    const status: JobStatus = hasError ? JobStatus.failed : JobStatus.completed;
 
     // обновляем статус задачи
     await this.assertNotCancelled(cancellationKey);

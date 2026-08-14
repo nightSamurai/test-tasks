@@ -23,9 +23,7 @@ describe('HTTP bootstrap', () => {
     await bootstrap();
 
     expect(NestFactory.create).toHaveBeenCalledWith(expect.any(Function));
-    expect(app.useGlobalPipes).toHaveBeenCalledWith(
-      expect.any(ValidationPipe),
-    );
+    expect(app.useGlobalPipes).toHaveBeenCalledWith(expect.any(ValidationPipe));
     expect(app.enableCors).toHaveBeenCalledWith({ origin: '*' });
     expect(app.listen).toHaveBeenCalledWith('4000');
   });

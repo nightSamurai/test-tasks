@@ -16,5 +16,4 @@ import { PrismaService } from './prisma/prisma.service';
   controllers: [JobsController],
   providers: [PrismaService, JobsService],
 })
-export class AppModule {
-}
+export class AppModule {}

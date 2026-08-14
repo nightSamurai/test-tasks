@@ -14,10 +14,6 @@ import { ConfigModule } from '@nestjs/config';
     QueueModule,
   ],
 
-  providers: [
-    PrismaService,
-    JobsProcessor,
-  ],
+  providers: [PrismaService, JobsProcessor],
 })
-export class WorkerModule {
-}
+export class WorkerModule {}

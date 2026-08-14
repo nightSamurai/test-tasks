@@ -20,9 +20,7 @@ describe('JobsController', () => {
     await expect(
       controller.createJob({ urls: ['https://example.com'] }),
     ).resolves.toEqual({ jobId: 42 });
-    expect(jobsService.createJob).toHaveBeenCalledWith([
-      'https://example.com',
-    ]);
+    expect(jobsService.createJob).toHaveBeenCalledWith(['https://example.com']);
   });
 
   it('returns a page of jobs', async () => {

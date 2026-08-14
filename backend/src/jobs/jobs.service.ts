@@ -42,7 +42,10 @@ const jobDetailsQuery = {
 
 type GetJobsResult = Prisma.JobGetPayload<typeof jobsQuery>;
 type GetJobResult = Prisma.JobGetPayload<typeof jobDetailsQuery>;
-type JobSummarySource = Pick<GetJobsResult, 'id' | 'status' | 'createdAt' | '_count'> & {
+type JobSummarySource = Pick<
+  GetJobsResult,
+  'id' | 'status' | 'createdAt' | '_count'
+> & {
   urls: Array<{ status: JobStatus }>;
 };
 
@@ -52,8 +55,7 @@ type HandleUrlsJobData = {
 
 type HandleUrlsJobResult = void;
 
-type HandleUrlsJobName =
-  typeof HANDLE_URL_TASK_NAME;
+type HandleUrlsJobName = typeof HANDLE_URL_TASK_NAME;
 
 @Injectable()
 export class JobsService {
@@ -65,8 +67,7 @@ export class JobsService {
       HandleUrlsJobResult,
       HandleUrlsJobName
     >,
-  ) {
-  }
+  ) {}
 
   createJob(urls: string[]) {
     return this.prisma.$transaction(async () => {
@@ -91,12 +92,16 @@ export class JobsService {
       });
 
       // создаем асинхронную джобу
-      const task = await this.jobsQueue.add(HANDLE_URL_TASK_NAME, {
-        jobId: job.id,
-      }, {
-        // random delay 1 to 10 sec
-        delay: Math.floor(Math.random() * 10 + 10) * 1000,
-      });
+      const task = await this.jobsQueue.add(
+        HANDLE_URL_TASK_NAME,
+        {
+          jobId: job.id,
+        },
+        {
+          // random delay 1 to 10 sec
+          delay: Math.floor(Math.random() * 10 + 10) * 1000,
+        },
+      );
 
       // линкуем job и task
       await this.prisma.job.update({
@@ -156,17 +161,12 @@ export class JobsService {
 
       urlsCompleted: job.urls.reduce(
         (count, url) =>
-          url.status === JobStatus.completed
-            ? count + 1
-            : count,
+          url.status === JobStatus.completed ? count + 1 : count,
         0,
       ),
 
       urlsFailed: job.urls.reduce(
-        (count, url) =>
-          url.status === JobStatus.failed
-            ? count + 1
-            : count,
+        (count, url) => (url.status === JobStatus.failed ? count + 1 : count),
         0,
       ),
     };

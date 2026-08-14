@@ -186,11 +186,9 @@ describe('JobsService', () => {
 
     await service.deleteJob(42);
 
-    expect(redis.set).toHaveBeenCalledWith(
-      'bull:jobs:cancelled:task-42',
-      '1',
-      { EX: 3600 },
-    );
+    expect(redis.set).toHaveBeenCalledWith('bull:jobs:cancelled:task-42', '1', {
+      EX: 3600,
+    });
     expect(jobsQueue.remove).toHaveBeenCalledWith('task-42');
     expect(prisma.job.delete).toHaveBeenCalledWith({ where: { id: 42 } });
   });

@@ -11,9 +11,7 @@ import { ConfigModule } from '@nestjs/config';
       useFactory: () => ({
         connection: {
           host: process.env.REDIS_HOST,
-          port: Number(
-            process.env.REDIS_PORT,
-          ),
+          port: Number(process.env.REDIS_PORT),
         },
       }),
     }),
@@ -23,10 +21,6 @@ import { ConfigModule } from '@nestjs/config';
     }),
   ],
 
-  exports: [
-    BullModule,
-  ],
+  exports: [BullModule],
 })
-
-export class QueueModule {
-}
+export class QueueModule {}
