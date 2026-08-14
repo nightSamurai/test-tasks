@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "title": "Senior Fullstack Engineer | Engineering Portfolio",
+    "description": "Engineering portfolio focused on frontend systems, backend development and technical leadership.",
+    "testTitle": "Test Assignment | Engineering Portfolio"
+  },
+  "navigation": {
+    "label": "Primary navigation",
+    "language": "Language",
+    "brand": "Engineering",
+    "menu": "Menu",
+    "close": "Close",
+    "about": "About",
+    "expertise": "Expertise",
+    "test work": "Test exercise",
+    "experience": "Experience",
+    "contacts": "Contacts"
+  },
+  "hero": {
+    "eyebrow": "Portfolio / 2026",
+    "title": "Senior Fullstack Engineer",
+    "range": "Frontend Engineering · Backend Systems · Engineering Management",
+    "thesis": "I build products from idea and architecture to production — connecting frontend, backend, and business thinking.",
+    "viewExperience": "View experience",
+    "hireMe": "Hire me",
+    "scroll": "Explore selected work"
+  },
+  "common": {
+    "systemMode": "System mode",
+    "backToTop": "Back to top"
+  },
+  "featured": {
+    "eyebrow": "Featured engineering task",
+    "title": "Fullstack test assignment",
+    "description": "A focused engineering exercise spanning interface architecture, API design, data persistence and asynchronous processing.",
+    "companyLabel": "Prepared for",
+    "open": "Open test assignment",
+    "routeLabel": "Case / 001"
+  },
+  "expertise": {
+    "eyebrow": "My expertise",
+    "title": "One engineering perspective. Three operating modes.",
+    "description": "Switch the system context to inspect how the same product challenge is approached from implementation to delivery.",
+    "frontend": {
+      "label": "Frontend",
+      "number": "01",
+      "title": "Interfaces engineered as systems",
+      "description": "Architecture for complex product interfaces with explicit attention to performance, state and maintainability.",
+      "items": ["React + Next.js / Vue + Nuxt", "TypeScript", "UI architecture", "State management", "Performance", "Complex interfaces"]
+    },
+    "backend": {
+      "label": "Backend",
+      "number": "02",
+      "title": "Reliable services behind the interface",
+      "description": "Backend foundations designed around clear contracts, observable flows and pragmatic data decisions.",
+      "items": ["Node.js / NestJS", "PHP / Laravel", "API design", "Queues", "Databases", "Integrations"]
+    },
+    "management": {
+      "label": "Management",
+      "number": "03",
+      "title": "Technical direction that ships",
+      "description": "Connecting architecture, product constraints and team execution without stepping away from engineering detail.",
+      "items": ["Architecture", "MVP definition", "Hiring / team building", "Deployment and CI/CD", "Product decisions", "Technical decisions"]
+    }
+  },
+  "experience": {
+    "eyebrow": "Experience",
+    "title": "What I have worked on",
+    "description": "Projects I have contributed to and my role in them.",
+    "filters": { "all": "All experience", "frontend": "Frontend", "backend": "Backend", "management": "Management" },
+    "entryOne": {
+      "period": "2024 - 2026",
+      "role": "Trading company | Tech Lead",
+      "context": "An automated trading fintech platform built from the ground up.",
+      "result": "Designed and implemented the web platform architecture, delivering the MVP single-handedly in three months. I then assembled the development team and introduced Scrum, establishing a regular and predictable feature delivery process. Built the core payment processing system. Introduced AI assistants (Cursor, Claude) into the team's daily workflow, reducing the time spent implementing boilerplate code.",
+      "stack": "TypeScript, Node.js, PHP, Laravel, Vue, Nuxt, PostgreSQL, Docker, RabbitMQ, Redis, Python, Litestar."
+    },
+    "entryTwo": {
+      "period": "2022 - 2024",
+      "role": "Zhili Byli | Frontend Team Lead",
+      "context": "Product development of an MVP hotel booking service.",
+      "result": "Developed and launched the MVP interface in production within two months, enabling the business to begin acquiring its first customers. Designed the React and Next.js architecture with SSR. Implemented data exchange between the interface and microservices through Apollo GraphQL, improving hotel-list rendering performance. Established code review processes and coding standards, reducing defects during testing.",
+      "stack": "TypeScript, React, Next.js, Apollo GraphQL, REST API, Storybook, Jest, Cypress, Nightwatch"
+    },
+    "entryThree": {
+      "period": "2016 - 2022",
+      "role": "Donatepay | Fullstack Developer",
+      "context": "A high-load payment platform for streamers with over one million users and 100,000 daily transactions. Progressed from Junior Developer to Technical Team Lead.",
+      "result": "Redesigned the platform's payment core, reducing new payment gateway integration time from two weeks to two days. Replaced the event delivery mechanism with WebSockets, lowering database resource utilization from 55% to 15%. Optimized complex SQL queries over tables containing one billion records, reducing API response time in high-load scenarios to 200 ms. Introduced asynchronous payout processing with RabbitMQ, eliminating the risk of duplicate financial transactions. Led a team of five developers, refactored 60% of the legacy codebase, and contributed to the migration from a monolith to microservices.",
+      "stack": "PHP, Laravel, TypeScript, Vue, WebSocket, Centrifugo, jQuery, Bootstrap, PHPUnit, Docker, MySQL, Elasticsearch, Redis"
+    },
+    "entryFour": {
+      "period": "2018 - 2021",
+      "role": "Ompniplace | Backend Developer",
+      "context": "A startup building a CRM for gardening and homeowners associations.",
+      "result": "Developed the backend for user accounts and the administration panel. Integrated payment solutions for utility bills. Built an ATM integration that read the platform's QR codes and automatically populated payment details and meter readings.",
+      "stack": "PHP, Symfony, PHPUnit, Docker, MySQL"
+    }
+  },
+  "about": {
+    "eyebrow": "About",
+    "title": "The work behind the title.",
+    "intro": "I enjoy turning complex requirements into clear, maintainable, and scalable products.",
+    "principles": [
+      "I strive for excellent code while balancing quality, development speed, and actual product requirements.",
+      "For me, development starts with understanding the problem, not writing code. It is important to understand which user and business need a feature addresses, not merely implement it.",
+      "I design solutions to remain understandable, maintainable, adaptable, and scalable as the project grows.",
+      "I work to make complex ideas clear and establish a shared language between engineering, product, and business."
+    ]
+  },
+  "services": {
+    "eyebrow": "Work with me",
+    "title": "Two ways to start a useful conversation.",
+    "team": { "label": "For teams", "title": "Invite me to your team", "description": "For hands-on senior engineering, technical leadership and product-facing roles.", "cta": "Discuss a role" },
+    "product": { "label": "For products", "title": "Build a product with me", "description": "For a website, service or product that needs strong technical execution from idea to release.", "cta": "Discuss a project" }
+  },
+  "contacts": {
+    "eyebrow": "Contacts",
+    "title": "Let’s make the next technical decision a good one.",
+    "interview": "Invite to interview",
+    "project": "Discuss a project",
+    "unavailable": "Contact details are being prepared.",
+    "email": "Email", "telegram": "Telegram", "github": "GitHub", "linkedin": "LinkedIn",
+    "footer": "Engineered with Next.js."
+  },
+  "testAssignment": {
+    "back": "Back to portfolio",
+    "label": "Test assignment",
+    "empty": "No jobs yet",
+    "create": "Run check",
+    "createTitle": "Create a job",
+    "urlsLabel": "URLs, one per line",
+    "urlsError": "Enter a valid URL",
+    "loadMore": "Load more",
+    "deleteTitle": "Delete job",
+    "deleteConfirmation": "This action cannot be undone. Continue?",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "select": "Select",
+    "status": "Status",
+    "urlsTotal": "URLs total",
+    "completed": "Completed",
+    "failed": "Failed",
+    "createdAt": "Created at",
+    "url": "URL",
+    "httpCode": "HTTP code",
+    "response": "Response"
+  }
+}
