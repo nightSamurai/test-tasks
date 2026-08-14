@@ -5,6 +5,7 @@ import { JobStatus, JobUrl, Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 const MAX_CONCURRENT_REQUESTS = 5;
+const MAX_RESPONSE_BODY_LENGTH = 200;
 
 type HandleUrlTaskData = {
   jobId: number;
@@ -135,17 +136,21 @@ export class JobsProcessor extends WorkerHost {
     url: JobUrl,
     cancelKey: string,
   ): Promise<UpdatedJobUrl> {
-    let result;
+    let status: JobStatus = JobStatus.failed;
+    let httpCode: number | null = null;
+    let responseBody: string | null = null;
 
     try {
       await this.assertNotCancelled(cancelKey);
       const resp = await fetch(url.url, {
-        method: 'HEAD',
+        method: 'GET',
       });
 
-      result = resp.status === 200;
-    } catch (e) {
-      result = false;
+      httpCode = resp.status;
+      responseBody = (await resp.text()).slice(0, MAX_RESPONSE_BODY_LENGTH);
+      status = resp.ok ? JobStatus.completed : JobStatus.failed;
+    } catch {
+      status = JobStatus.failed;
     }
 
     return this.prisma.jobUrl.update({
@@ -153,7 +158,9 @@ export class JobsProcessor extends WorkerHost {
         id: url.id,
       },
       data: {
-        status: result ? JobStatus.completed : JobStatus.failed,
+        status,
+        httpCode,
+        responseBody,
       },
     });
   }

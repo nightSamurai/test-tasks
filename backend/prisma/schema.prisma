@@ -31,12 +31,14 @@ model Job {
 }
 
 model JobUrl {
-  id        Int       @id @default(autoincrement())
-  status    JobStatus @default(pending)
-  jobId     Int
-  url       String
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id           Int       @id @default(autoincrement())
+  status       JobStatus @default(pending)
+  jobId        Int
+  url          String
+  httpCode     Int?
+  responseBody String?   @db.VarChar(200)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
 }

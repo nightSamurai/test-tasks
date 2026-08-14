@@ -14,6 +14,7 @@ describe('HTTP bootstrap', () => {
   it('configures validation and starts the application', async () => {
     const app = {
       useGlobalPipes: jest.fn(),
+      enableCors: jest.fn(),
       listen: jest.fn().mockResolvedValue(undefined),
     };
     jest.mocked(NestFactory.create).mockResolvedValue(app as any);
@@ -25,6 +26,7 @@ describe('HTTP bootstrap', () => {
     expect(app.useGlobalPipes).toHaveBeenCalledWith(
       expect.any(ValidationPipe),
     );
+    expect(app.enableCors).toHaveBeenCalledWith({ origin: '*' });
     expect(app.listen).toHaveBeenCalledWith('4000');
   });
 });

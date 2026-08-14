@@ -23,7 +23,28 @@ const jobsQuery = {
   },
 } satisfies Prisma.JobDefaultArgs;
 
+const jobDetailsQuery = {
+  select: {
+    ...jobsQuery.select,
+    urls: {
+      select: {
+        id: true,
+        status: true,
+        url: true,
+        httpCode: true,
+        responseBody: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    },
+  },
+} satisfies Prisma.JobDefaultArgs;
+
 type GetJobsResult = Prisma.JobGetPayload<typeof jobsQuery>;
+type GetJobResult = Prisma.JobGetPayload<typeof jobDetailsQuery>;
+type JobSummarySource = Pick<GetJobsResult, 'id' | 'status' | 'createdAt' | '_count'> & {
+  urls: Array<{ status: JobStatus }>;
+};
 
 type HandleUrlsJobData = {
   jobId: number;
@@ -125,8 +146,8 @@ export class JobsService {
   }
 
   // делаем более удобный формат для отображения
-  private convertRawList(jobs: GetJobsResult[]) {
-    return jobs.map((job) => ({
+  private convertRawJob(job: JobSummarySource) {
+    return {
       id: job.id,
       status: job.status,
       createdAt: job.createdAt,
@@ -148,22 +169,27 @@ export class JobsService {
             : count,
         0,
       ),
-    }));
+    };
+  }
+
+  private convertRawList(jobs: GetJobsResult[]) {
+    return jobs.map((job) => this.convertRawJob(job));
   }
 
   async getJob(id: number) {
     const job = await this.prisma.job.findUnique({
       where: { id },
-      include: {
-        urls: true,
-      },
+      ...jobDetailsQuery,
     });
 
     if (!job) {
       throw new NotFoundException(`Job #${id} not found`);
     }
 
-    return job;
+    return {
+      ...this.convertRawJob(job),
+      urls: job.urls,
+    };
   }
 
   async deleteJob(id: number) {

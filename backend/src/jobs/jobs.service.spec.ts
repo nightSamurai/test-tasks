@@ -114,13 +114,64 @@ describe('JobsService', () => {
   });
 
   it('returns one job with its urls', async () => {
-    const job = { id: 42, urls: [] };
+    const createdAt = new Date();
+    const updatedAt = new Date();
+    const job = {
+      id: 42,
+      status: JobStatus.failed,
+      createdAt,
+      _count: { urls: 2 },
+      urls: [
+        {
+          id: 1,
+          status: JobStatus.completed,
+          url: 'https://example.com',
+          httpCode: 200,
+          responseBody: 'response body',
+          createdAt,
+          updatedAt,
+        },
+        {
+          id: 2,
+          status: JobStatus.failed,
+          url: 'https://example.org',
+          httpCode: 500,
+          responseBody: 'server error',
+          createdAt,
+          updatedAt,
+        },
+      ],
+    };
     prisma.job.findUnique.mockResolvedValue(job);
 
-    await expect(service.getJob(42)).resolves.toBe(job);
+    await expect(service.getJob(42)).resolves.toEqual({
+      id: 42,
+      status: JobStatus.failed,
+      createdAt,
+      urlsTotal: 2,
+      urlsCompleted: 1,
+      urlsFailed: 1,
+      urls: job.urls,
+    });
     expect(prisma.job.findUnique).toHaveBeenCalledWith({
       where: { id: 42 },
-      include: { urls: true },
+      select: expect.objectContaining({
+        id: true,
+        status: true,
+        createdAt: true,
+        urls: {
+          select: {
+            id: true,
+            status: true,
+            url: true,
+            httpCode: true,
+            responseBody: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+        _count: { select: { urls: true } },
+      }),
     });
   });
 

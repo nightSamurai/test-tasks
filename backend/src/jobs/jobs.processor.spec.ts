@@ -23,7 +23,11 @@ describe('JobsProcessor', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.spyOn(global, 'fetch').mockResolvedValue({ status: 200 } as Response);
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      status: 200,
+      ok: true,
+      text: jest.fn().mockResolvedValue('response body'),
+    } as unknown as Response);
     redis.get.mockResolvedValue(null);
     prisma.job.update.mockResolvedValue({});
     processor = new JobsProcessor(prisma as any, jobsQueue as any);
@@ -86,6 +90,14 @@ describe('JobsProcessor', () => {
       data: { status: JobStatus.in_progress },
     });
     expect(prisma.jobUrl.update).toHaveBeenCalledTimes(2);
+    expect(prisma.jobUrl.update).toHaveBeenNthCalledWith(1, {
+      where: { id: 1 },
+      data: {
+        status: JobStatus.completed,
+        httpCode: 200,
+        responseBody: 'response body',
+      },
+    });
     expect(prisma.job.update).toHaveBeenNthCalledWith(2, {
       where: { id: 42 },
       data: { status: JobStatus.completed },
@@ -115,7 +127,11 @@ describe('JobsProcessor', () => {
       return new Promise<Response>((resolve) => {
         pendingRequests.push(() => {
           activeRequests -= 1;
-          resolve({ status: 200 } as Response);
+          resolve({
+            status: 200,
+            ok: true,
+            text: jest.fn().mockResolvedValue('response body'),
+          } as unknown as Response);
         });
       });
     });
@@ -152,7 +168,14 @@ describe('JobsProcessor', () => {
       id: 42,
       urls: [{ id: 1 }],
     });
-    prisma.jobUrl.update.mockResolvedValue({ status: JobStatus.failed });
+    jest.mocked(fetch).mockResolvedValue({
+      status: 500,
+      ok: false,
+      text: jest.fn().mockResolvedValue('server error'),
+    } as unknown as Response);
+    prisma.jobUrl.update.mockImplementation(({ data }) =>
+      Promise.resolve({ status: data.status }),
+    );
 
     await processor.handleJobUrls({
       id: 'task-42',
@@ -162,6 +185,47 @@ describe('JobsProcessor', () => {
     expect(prisma.job.update).toHaveBeenLastCalledWith({
       where: { id: 42 },
       data: { status: JobStatus.failed },
+    });
+    expect(prisma.jobUrl.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: {
+        status: JobStatus.failed,
+        httpCode: 500,
+        responseBody: 'server error',
+      },
+    });
+  });
+
+  it('truncates a response body to 200 characters', async () => {
+    const responseBody = 'a'.repeat(250);
+    prisma.job.findFirstOrThrow.mockResolvedValue({
+      id: 42,
+      urls: [{ id: 1, url: 'https://example.com' }],
+    });
+    jest.mocked(fetch).mockResolvedValue({
+      status: 200,
+      ok: true,
+      text: jest.fn().mockResolvedValue(responseBody),
+    } as unknown as Response);
+    prisma.jobUrl.update.mockImplementation(({ data }) =>
+      Promise.resolve({ status: data.status }),
+    );
+
+    await processor.handleJobUrls({
+      id: 'task-42',
+      data: { jobId: 42 },
+    } as any);
+
+    expect(fetch).toHaveBeenCalledWith('https://example.com', {
+      method: 'GET',
+    });
+    expect(prisma.jobUrl.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: {
+        status: JobStatus.completed,
+        httpCode: 200,
+        responseBody: 'a'.repeat(200),
+      },
     });
   });
 
