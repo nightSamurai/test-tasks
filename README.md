@@ -24,6 +24,7 @@
     cd backend
     echo .env.example > .env
     npm install
+    npx prisma generate
     npx prisma migrate deploy
     
 Запуск HTTP сервера

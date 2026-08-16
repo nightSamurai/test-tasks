@@ -7,10 +7,11 @@ import {CreateJobRequest, JobStatus} from "@/types/api-schema";
 import JobRow from "@/components/test-task/001/job-row";
 import Link from "next/link";
 import {ArrowIcon} from "@/components/ui/ArrowIcon";
-import {Modal} from "@mantine/core";
+import {Image, Modal} from "@mantine/core";
 import {useDisclosure} from "@mantine/hooks";
 import CreateJobForm from "@/components/test-task/001/create-job-form";
 import type {Locale, Messages} from '@/i18n/config';
+import emptyImg from '@/assets/empty.png'
 
 export default function MainContent({locale, messages}: {locale: Locale; messages: Messages}) {
     const {
@@ -31,10 +32,11 @@ export default function MainContent({locale, messages}: {locale: Locale; message
     const [opened, {open, close}] = useDisclosure(false)
 
     useEffect(() => {
-        client.getJobsList().then((res) => {
-            setJobs(res.data)
-            updatePaginationMeta(res.meta)
-        })
+        setJobs([])
+        // client.getJobsList().then((res) => {
+        //     setJobs(res.data)
+        //     updatePaginationMeta(res.meta)
+        // })
     }, [client, setJobs, updatePaginationMeta])
 
     const loadMore = () => {
@@ -107,6 +109,14 @@ export default function MainContent({locale, messages}: {locale: Locale; message
                     </div>
 
                     <div className="flex flex-col w-3/4 items-center self-center gap-3 pt-8">
+
+                        {jobs.length === 0 && (
+                            <div className="w-1/2 flex items-center flex-col">
+                                <Image src={emptyImg.src} />
+                                <span className="w-full text-center md:text-right py-5 text-slate-400">No results</span>
+                            </div>
+                        )}
+
                         {jobs.map((item) => (
                             <JobRow job={item} messages={messages} key={item.id}/>
                         ))}
